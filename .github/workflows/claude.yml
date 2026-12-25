@@ -45,9 +45,10 @@ jobs:
     # This repo is public, so the author must also be the owner, a member or a
     # collaborator before a runner starts. The action then checks that the person
     # has write access. For an assigned issue this checks the issue's author.
+    # sgbaird is named because GitHub reports private members as outsiders here.
     if: |
       github.event.sender.type != 'Bot' &&
-      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association || github.event.review.author_association || github.event.issue.author_association) &&
+      (github.event.sender.login == 'sgbaird' || contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association || github.event.review.author_association || github.event.issue.author_association)) &&
       ((github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
        (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
