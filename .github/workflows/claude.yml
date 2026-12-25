@@ -76,6 +76,15 @@ jobs:
     # environment through to the Claude CLI.
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Literature and analysis tasks (see .claude/skills/edison-scientific)
+      EDISON_PLATFORM_API_KEY: ${{ secrets.EDISON_PLATFORM_API_KEY }}
+      # Upload-only token for the BYU ME 201-202 YouTube channel (see CLAUDE.md)
+      YOUTUBE_UPLOAD_TOKEN_PICKLE_B64: ${{ secrets.YOUTUBE_UPLOAD_TOKEN_PICKLE_B64 }}
+      # Raspberry Pi for sites that block GitHub's runners (see CLAUDE.md).
+      # Secrets, not variables, so the public logs mask them.
+      RPI_HOSTNAME: ${{ secrets.RPI_HOSTNAME }}
+      RPI_USERNAME: ${{ secrets.RPI_USERNAME }}
+
       # Allow long-blocking foreground commands (e.g., slow renders)
       BASH_DEFAULT_TIMEOUT_MS: "900000" # 15 min default per Bash call
       BASH_MAX_TIMEOUT_MS: "3600000" # 60 min ceiling per Bash call
@@ -86,6 +95,19 @@ jobs:
         with:
           fetch-depth: 0        # all history, all branches
           filter: blob:none     # ...without historical blobs (i.e., low total size)
+
+      # Joins the Pi's private network for this run only, through a GitHub OIDC
+      # trust credential. Its tag reaches one Pi, as one limited user. Off until
+      # the repo variable PI_ACCESS is "true". Most runs never use the Pi, so a
+      # failed join must not stop the run.
+      - name: Connect to the Raspberry Pi network
+        if: ${{ vars.PI_ACCESS == 'true' }}
+        continue-on-error: true
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:me201-public-ci
 
       # Copilot-style model selector: @claude+<model>[:<effort>]
       # Examples: @claude, @claude+opus-5, @claude+opus-4.8:max, @claude:high
